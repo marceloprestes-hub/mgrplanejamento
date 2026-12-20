@@ -34,8 +34,8 @@
 .mgr-explica-economia p{margin:0;line-height:1.5}
 </style></head><body><main><header><small>MGR • INTELIGÊNCIA FINANCEIRA</small><h1>Você está pagando mais Imposto de Renda do que precisa?</h1><p>Descubra quanto poderá pagar, recuperar ou economizar.</p><small>Rendimentos de 2026 • Declaração de 2027</small></header><form id="f"><section><h2>1. Quanto você recebe?</h2><div class="grid"><label>Como deseja informar?<select id="mode"><option value="1">Valores anuais</option><option value="12">Valores mensais</option></select></label><label id="monthsBox" hidden>Meses recebidos<input id="months" type="number" min="1" max="12" value="12"></label></div><div class="grid"><label>Salário ou pró-labore tributável<input id="salary" type="number" min="0" step="0.01" placeholder="0,00"><small>Valor bruto tributável, sem 13º salário. Informe aposentadoria e pensão abaixo.</small></label><label>Aluguéis tributáveis<input id="rent" type="number" min="0" step="0.01" placeholder="0,00"><small>Valor tributável após exclusões permitidas.</small></label><label>Outras rendas tributáveis<input id="other" type="number" min="0" step="0.01" placeholder="0,00"><small>Inclua outras fontes e rendimentos tributáveis dos dependentes.</small></label></div><div class="benefit-toggle"><label><input type="checkbox" id="hasBenefit"> Recebo aposentadoria ou pensão previdenciária</label></div>
 <div id="benefitBox" class="benefit-box" hidden>
-<div class="grid"><label>Como você vai informar o benefício?<select id="benefitMode"><option value="gross">Valor bruto (antes da isenção)</option><option value="taxable">Valor tributável do informe (isenções já excluídas)</option><option value="exempt">Valor integralmente isento por moléstia grave reconhecida</option></select></label>
-<label><span id="benefitLabel">Aposentadoria e pensão — valor anual</span><input id="benefit" type="number" min="0" step="0.01" placeholder="0,00"><small>Some os benefícios previdenciários elegíveis; não inclua 13º salário nem benefício tributado exclusivamente.</small></label>
+<div class="grid"><label>Como você quer informar sua aposentadoria ou pensão?<select id="benefitMode" aria-describedby="benefitModeHelp"><option value="gross">Sei o valor bruto do meu benefício</option><option value="taxable">Tenho meu informe de rendimentos</option><option value="exempt">Tenho isenção integral por doença grave</option></select><small id="benefitModeHelp">Informe o valor antes dos descontos. O simulador calcula a isenção por idade.</small></label>
+<label><span id="benefitLabel">Aposentadoria e pensão — valor anual</span><input id="benefit" type="number" min="0" step="0.01" placeholder="0,00"><small>Some todos os benefícios que seguem a tabela normal do IR. Não inclua o 13º salário.</small></label>
 <label id="benefitMonthsBox">Meses em que recebeu benefício em 2026<input id="benefitMonths" type="number" min="1" max="12" step="1" value="12"></label>
 <label id="benefitAgeBox">Quando completou 65 anos?<select id="benefitAge"><option value="under">Ainda não completei em 2026</option><option value="full">Já tinha 65 anos no início de 2026</option><option value="turn">Completei 65 anos durante 2026</option></select></label>
 <label id="birthdayBox" hidden>Mês em que completou 65 anos<select id="birthdayMonth"><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></label>
@@ -47,6 +47,7 @@ function wholeMonths(id){return Math.max(1,Math.min(12,Math.floor(n(id))||1))}
 function benefitIncome(monthly){
  const active=$('hasBenefit').checked, mode=$('benefitMode').value, age=$('benefitAge').value, months=wholeMonths('benefitMonths'), grossMode=mode==='gross', birthday=wholeMonths('birthdayMonth');
  $('benefitBox').hidden=!active;
+ $('benefitModeHelp').textContent=grossMode?'Informe o valor bruto, antes dos descontos. O simulador calcula a isenção por idade.':mode==='taxable'?'Copie apenas o valor de Rendimentos Tributáveis do informe, sem somar os valores isentos.':'Escolha somente se todo o benefício estiver isento por doença grave reconhecida.';
  $('benefitLabel').textContent=(grossMode?'Aposentadoria e pensão (valor bruto)':mode==='taxable'?'Aposentadoria e pensão (valor tributável)':'Aposentadoria e pensão (valor isento)')+' — '+(monthly?'mensal':'anual');
  $('benefitMonthsBox').hidden=!(grossMode||monthly);
  $('benefitAgeBox').hidden=!grossMode;
@@ -65,14 +66,14 @@ function benefitIncome(monthly){
   }
   exempt=round(Math.min(received,Math.min(EXEMPT_65_MONTHLY,received/months)*eligibleMonths));
   info='Benefício bruto no ano: '+money(received)+' • Parcela isenta por idade: '+money(exempt)+' ('+eligibleMonths+' '+(eligibleMonths===1?'mês':'meses')+' com direito) • Benefício tributável: '+money(round(received-exempt))+'.';
-  $('benefitHelp').textContent='O limite é único para a soma dos benefícios. Estimamos valores uniformes nos meses recebidos; se variaram, foram pagos em períodos diferentes ou parte já é isenta, use o valor tributável correto do informe.';
+  $('benefitHelp').textContent='Se você recebe mais de um benefício, a isenção é calculada uma única vez, sobre a soma. Se os valores mudaram durante o ano, use o valor tributável correto do informe de rendimentos.';
  }else if(mode==='exempt'){
   exempt=received;
   info='Benefício integralmente isento no período: '+money(received)+' • Benefício tributável: '+money(0)+'.';
-  $('benefitHelp').textContent='Selecione somente se todo o benefício informado estiver abrangido pela isenção legal reconhecida. Se a isenção for parcial, use o valor tributável do informe. Salários, aluguéis e outras rendas não recebem essa isenção.';
+  $('benefitHelp').textContent='Se apenas parte do benefício é isenta por doença grave, use o valor tributável do informe. Essa isenção não vale para salários, aluguéis ou outras rendas.';
  }else{
   info='Benefício tributável no ano: '+money(received)+' • Nenhuma nova isenção foi descontada.';
-  $('benefitHelp').textContent='Use o total tributável correto de todas as fontes, já descontadas apenas as isenções permitidas. Se há mais de uma fonte, a parcela de 65 anos deve ser única no total.';
+  $('benefitHelp').textContent='Informe a soma correta dos valores tributáveis dos benefícios. A isenção por idade é aplicada uma única vez, mesmo quando há mais de uma fonte.';
  }
  $('benefitSummary').textContent=info;
  return {taxable:round(received-exempt),exempt,received,active:true};
